@@ -1,18 +1,19 @@
-from pathlib import Path
 from context_mcp.blocked_rules import (
-    BASE_DIR,
     BLOCKED_FILES,
     BLOCKED_EXTENSIONS,
     BLOCKED_DIRS,
+    EXTRA_ROOTS,
+    resolve_target,
+    is_allowed,
 )
 
 def write_context_tools(mcp):
     @mcp.tool(name="write_context")
     def write_context(file_path: str, content: str) -> str:
-        target = (BASE_DIR / file_path).resolve()
+        target = resolve_target(file_path)
 
-        # 1. Prevent path traversal outside the project directory
-        if not target.is_relative_to(BASE_DIR):
+        # 1. Prevent path traversal outside allowed roots
+        if not is_allowed(target):
             return "Access denied."
 
         # 2. Block restricted directories, files, and extensions
@@ -34,6 +35,10 @@ def write_context_tools(mcp):
     write_context.__doc__ = f"""Write or create a code/text file inside the project.
 
     STRICT RULES FOR AI:
+    - When the user asks you to CREATE a file, you MUST call write_context yourself with the full content.
+      Never print the content and ask the user to save it manually.
+    - Prefer relative paths inside the project (e.g. 'documents/puisi.txt').
+    - Absolute paths are only allowed inside the project folder{'; also allowed: ' + ', '.join(str(r) for r in EXTRA_ROOTS) if EXTRA_ROOTS else ''}.
     - DO NOT read, analyze, or modify these files: {', '.join(sorted(BLOCKED_FILES))}.
     - DO NOT access these directories: {', '.join(sorted(BLOCKED_DIRS))}.
     - DO NOT touch files with these extensions: {', '.join(sorted(BLOCKED_EXTENSIONS))}.
