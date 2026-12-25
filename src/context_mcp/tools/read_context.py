@@ -1,10 +1,16 @@
 import os 
 from pathlib import Path
-BASE_DIR = Path(__file__).resolve().parent.parent
+from context_mcp.blocked_rules import (
+    BASE_DIR,
+    BLOCKED_FILES,
+    BLOCKED_EXTENSIONS,
+    BLOCKED_DIRS,
+)
+
 BLOCKED_FILES = {".env", ".git", "id_rsa", "id_ed25519"}
 
 def read_context_tools(mcp):
-    @mcp.tool
+    @mcp.tool()
     def read_context(file_path: str) -> str:
         """ add text context for ai """
       ##  target = path(file_path).resolve()
